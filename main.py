@@ -10,27 +10,19 @@ from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 from dotenv import load_dotenv
 
-# TEMP: verbose logging to diagnose Socket Mode connection drops.
-# Remove once /pairup is confirmed working reliably.
-logging.basicConfig(level=logging.INFO)
-logging.getLogger("slack_sdk.socket_mode").setLevel(logging.DEBUG)
-
-# ---------------------------
 # Load environment variables
-# ---------------------------
 load_dotenv()
 SLACK_BOT_TOKEN = os.getenv("SLACK_BOT_TOKEN")
 SLACK_APP_TOKEN = os.getenv("SLACK_APP_TOKEN")
 SLACK_SIGNING_SECRET = os.getenv("SLACK_SIGNING_SECRET")
 DB_PATH = os.getenv("DB_PATH", "pairings.db")
 
-# Configuration
-LOOKBACK_DAYS = 28  # 4 weeks
+# Checks past 4 weeks, tries not to repeat pairs
+LOOKBACK_DAYS = 28
+# Custom to the random-coffee channel in your slack workspace
 COFFEE_CHANNEL_ID = os.getenv("COFFEE_CHANNEL_ID", "C0BKTSZKSJH")
 
-# ---------------------------
 # Initialize Slack App
-# ---------------------------
 app = App(
     token=SLACK_BOT_TOKEN,
     signing_secret=SLACK_SIGNING_SECRET
@@ -233,7 +225,6 @@ def get_active_members(client, channel_id: str, bot_id: str) -> List[str]:
         if not cursor:
             break
 
-    print(f"Total members in channel: {len(member_ids)}")
 
     users_by_id: Dict[str, dict] = {}
     cursor = None
@@ -265,9 +256,7 @@ def get_active_members(client, channel_id: str, bot_id: str) -> List[str]:
     return active_members
 
 
-# ---------------------------
 # Slash Command: /pair
-# ---------------------------
 @app.command("/pair")
 def handle_pairup(ack, body, client):
     channel_id = body["channel_id"]
@@ -288,7 +277,6 @@ def handle_pairup(ack, body, client):
         # Fetch active members
         members = get_active_members(client, channel_id, bot_id)
 
-        print(f"Active members: {members}, count: {len(members)}")
         if len(members) < 2:
             client.chat_postMessage(
                 channel=channel_id,
@@ -342,9 +330,7 @@ def handle_pairup(ack, body, client):
             )
 
 
-# ---------------------------
 # Start Socket Mode handler
-# ---------------------------
 if __name__ == "__main__":
     # Initialize database on startup
     init_db()
