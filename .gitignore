@@ -1,0 +1,7 @@
+main.py		
+myvenv/	
+pairings.db
+.env
+__pycache__/
+*.py[cod]
+*$py.class
